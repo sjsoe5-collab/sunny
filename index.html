@@ -1263,12 +1263,12 @@
 
                 <div>
                   <label for="deploy-config-json" class="block text-xs font-semibold text-slate-700 mb-1">
-                    외부 배포용 공유 DB 설정 (JSON, 선택)
+                    외부 배포용 공유 DB 설정 (JSON, firebaseConfig 객체, 또는 key: "value" 줄 단위 붙여넣기 가능)
                   </label>
                   <textarea
                     id="deploy-config-json"
-                    rows="5"
-                    placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+                    rows="6"
+                    placeholder='apiKey: "AIza...",&#10;authDomain: "...firebaseapp.com",&#10;projectId: "...",&#10;appId: "1:..."'
                     class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >${escapeHtml(dm.configInput)}</textarea>
                   <p class="mt-1 text-[11px] text-slate-400">
@@ -1342,18 +1342,19 @@
         document.getElementById('cancel-deploy-modal')?.addEventListener('click', closeDeploy);
 
         document.getElementById('save-deploy-config')?.addEventListener('click', async () => {
-          const rawJson = (document.getElementById('deploy-config-json')?.value || '').trim();
+          const rawInput = (document.getElementById('deploy-config-json')?.value || '').trim();
 
-          if (rawJson) {
-            try {
-              JSON.parse(rawJson);
-            } catch (_) {
-              showToast('JSON 형식이 올바르지 않습니다.', 'error');
+          let normalizedJson = '';
+          if (rawInput) {
+            const parsed = parseFirebaseConfigInput(rawInput);
+            if (!parsed) {
+              showToast('apiKey와 projectId가 포함된 Firebase 설정인지 확인해 주세요.', 'error');
               return;
             }
+            normalizedJson = JSON.stringify(parsed);
           }
 
-          await window.__collabSync?.reconnect?.(rawJson);
+          await window.__collabSync?.reconnect?.(normalizedJson);
           state.deployModal.open = false;
           showToast('연동 설정이 적용되었습니다.', 'success');
           render();
@@ -1732,19 +1733,62 @@
         });
       }
 
-      // =========================================================================
-      // Cloud Sync Bridge (Firestore Public Shared Checklist)
-      // =========================================================================
-      function syncItemSave(item) {
-        window.__collabSync?.saveItem?.(item);
-      }
+      // Accepts strict JSON, `const firebaseConfig = { ... };`, JS object literals, or bare `key: "value"` lines
+      function parseFirebaseConfigInput(input) {
+        const trimmed = String(input || '').trim();
+        if (!trimmed) return null;
 
-      function syncItemDelete(id) {
-        window.__collabSync?.deleteItem?.(id);
-      }
+        try {
+          const direct = JSON.parse(trimmed);
+          if (direct && typeof direct === 'object' && direct.apiKey && direct.projectId) {
+            return direct;
+          }
+        } catch (_) {
+          // Try JS-style firebaseConfig snippet normalization below
+        }
 
-      function syncBatchMutation(upserts, deletes) {
-        window.__collabSync?.batchSave?.(upserts, deletes);
+        // Strip single-line and block comments first
+        let cleaned = trimmed
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/(^|[^:])\/\/.*$/gm, '$1')
+          .replace(/^[\s\S]*?firebaseConfig\s*=\s*/i, '')
+          .replace(/;\s*$/, '')
+          .trim();
+
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+        } else {
+          // Wrap bare `apiKey: "...", authDomain: "..."` lines in braces
+          cleaned = `{${cleaned}}`;
+        }
+
+        // Quote unquoted object keys (handles newlines and commas) and remove trailing commas
+        const jsonLike = cleaned
+          .replace(/([{,]\s*)([A-Za-z0-9_$-]+)\s*:/g, '$1"$2":')
+          .replace(/'([^']*)'/g, (_, val) => JSON.stringify(val))
+          .replace(/,\s*([}\]])/g, '$1');
+
+        try {
+          const parsed = JSON.parse(jsonLike);
+          if (parsed && typeof parsed === 'object' && parsed.apiKey && parsed.projectId) {
+            return parsed;
+          }
+          return null;
+        } catch (_) {
+          // Fallback: line-by-line key/value extraction for messy copy-pastes
+          const result = {};
+          const lineRegex = /["']?([A-Za-z0-9_$-]+)["']?\s*[:=]\s*["']([^"'\n\r]+)["']/g;
+          let match;
+          while ((match = lineRegex.exec(cleaned)) !== null) {
+            result[match[1]] = match[2].trim();
+          }
+          if (result.apiKey && result.projectId) {
+            return result;
+          }
+          return null;
+        }
       }
 
       window.__checklistApp = {
