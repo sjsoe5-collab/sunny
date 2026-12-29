@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="학습지원부 업무" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234f46e5'%3E%3Crect width='24' height='24' rx='6'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M7 12.5l3 3 7-7'/%3E%3C/svg%3E"
+  />
+  <title>학습지원부 업무 공유 앱</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard"', '"Noto Sans KR"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    /* Custom subtle scrollbars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div id="app"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // Constants & Configuration
+      // =========================================================================
+      const ACADEMIC_MONTHS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2];
+
+      const CATEGORIES = [
+        {
+          id: '기초학력',
+          label: '기초학력',
+          badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+          dotClass: 'bg-blue-500',
+        },
+        {
+          id: '방과후',
+          label: '방과후',
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          dotClass: 'bg-emerald-500',
+        },
+        {
+          id: '독서 교육(도서관)',
+          label: '독서 교육(도서관)',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          dotClass: 'bg-amber-500',
+        },
+        {
+          id: '계기교육',
+          label: '계기교육',
+          badgeClass: 'bg-purple-50 text-purple-700 border-purple-200',
+          dotClass: 'bg-purple-500',
+        },
+      ];
+
+      // =========================================================================
+      // Initial 2027 Academic Year Seed Data
+      // =========================================================================
+      function createInitialChecklist() {
+        const seedRows = [
+          // 3월
+          { month: 3, category: '기초학력', title: '운영 계획 수립, 지원협의회 구성', dueDate: '2027-03-12', budgetRequired: false, budgetItem: '' },
+          { month: 3, category: '기초학력', title: '진단검사 사전 안내, 진단 실시(1~3주)', dueDate: '2027-03-19', budgetRequired: false, budgetItem: '' },
+          { month: 3, category: '기초학력', title: '키다리샘 선정·운영 시작', dueDate: '2027-03-26', budgetRequired: true, budgetItem: '기초학력 강사비·수당' },
+          { month: 3, category: '기초학력', title: '진단 현황 학교운영위원회 보고(2~4월)', dueDate: '2027-03-31', budgetRequired: false, budgetItem: '' },
+          { month: 3, category: '방과후', title: '강사 계약, 연간 지급계획 작성', dueDate: '2027-03-15', budgetRequired: true, budgetItem: '강사비·연간 지급계획' },
+          { month: 3, category: '방과후', title: '강사 계약, 수강 신청, 자유수강권 대상 선정', dueDate: '2027-03-24', budgetRequired: true, budgetItem: '자유수강권·방과후 운영비' },
+          { month: 3, category: '독서 교육(도서관)', title: '도서관 이용 교육, 아침 독서 시작', dueDate: '2027-03-18', budgetRequired: false, budgetItem: '' },
+          { month: 3, category: '계기교육', title: '3월 계기교육 자료 안내 및 운영', dueDate: '2027-03-22', budgetRequired: false, budgetItem: '' },
+
+          // 4월
+          { month: 4, category: '기초학력', title: '대상 학생 선정, 보호자에게 결과 통지', dueDate: '2027-04-09', budgetRequired: false, budgetItem: '' },
+          { month: 4, category: '기초학력', title: '협력수업·외부 연계 시작', dueDate: '2027-04-16', budgetRequired: true, budgetItem: '외부 연계·협력수업 수당' },
+          { month: 4, category: '기초학력', title: '3월분 강사비·수당 지급', dueDate: '2027-04-20', budgetRequired: true, budgetItem: '기초학력 3월분 강사비·수당' },
+          { month: 4, category: '방과후', title: '강좌 운영, 3월분 강사비 지급', dueDate: '2027-04-20', budgetRequired: true, budgetItem: '방과후 3월분 강사비' },
+          { month: 4, category: '독서 교육(도서관)', title: '독서 수업 운영 및 도서 대출 현황 점검', dueDate: '2027-04-23', budgetRequired: true, budgetItem: '도서관 운영·도서구입비' },
+          { month: 4, category: '계기교육', title: '교원 연수 및 4월 계기교육 실시', dueDate: '2027-04-28', budgetRequired: false, budgetItem: '' },
+
+          // 5월
+          { month: 5, category: '기초학력', title: '1차 향상도 검사', dueDate: '2027-05-14', budgetRequired: false, budgetItem: '' },
+          { month: 5, category: '기초학력', title: '4월분 강사비·수당 지급', dueDate: '2027-05-20', budgetRequired: true, budgetItem: '기초학력 4월분 강사비·수당' },
+          { month: 5, category: '방과후', title: '4월분 강사비 지급', dueDate: '2027-05-20', budgetRequired: true, budgetItem: '방과후 4월분 강사비' },
+          { month: 5, category: '독서 교육(도서관)', title: '가정의 달 추천 도서 안내', dueDate: '2027-05-12', budgetRequired: false, budgetItem: '' },
+          { month: 5, category: '계기교육', title: '통일교육주간 운영, 청렴 교육', dueDate: '2027-05-26', budgetRequired: true, budgetItem: '계기교육·청렴 교육 자료비' },
+
+          // 6월
+          { month: 6, category: '기초학력', title: '1차 향상도 검사 마무리, 학습 이력 기록', dueDate: '2027-06-11', budgetRequired: false, budgetItem: '' },
+          { month: 6, category: '기초학력', title: '학습지원 튜터 투입', dueDate: '2027-06-15', budgetRequired: true, budgetItem: '학습지원 튜터 인건비' },
+          { month: 6, category: '기초학력', title: '5월분 강사비·수당 지급', dueDate: '2027-06-21', budgetRequired: true, budgetItem: '기초학력 5월분 강사비·수당' },
+          { month: 6, category: '방과후', title: '5월분 강사비 지급, 중간 점검', dueDate: '2027-06-21', budgetRequired: true, budgetItem: '방과후 5월분 강사비' },
+          { month: 6, category: '독서 교육(도서관)', title: '추천 도서 전시', dueDate: '2027-06-18', budgetRequired: true, budgetItem: '도서 전시 홍보물비' },
+          { month: 6, category: '계기교육', title: '호국보훈의 달 계기교육 실시', dueDate: '2027-06-25', budgetRequired: false, budgetItem: '' },
+
+          // 7월
+          { month: 7, category: '기초학력', title: '1학기 마무리, 방학 지도 계획', dueDate: '2027-07-14', budgetRequired: false, budgetItem: '' },
+          { month: 7, category: '기초학력', title: '6월분 지급(튜터 첫 지급)', dueDate: '2027-07-20', budgetRequired: true, budgetItem: '기초학력 6월분·튜터 수당' },
+          { month: 7, category: '방과후', title: '6월분 강사비 지급, 방학 강좌 신청', dueDate: '2027-07-20', budgetRequired: true, budgetItem: '방과후 6월분 강사비' },
+          { month: 7, category: '독서 교육(도서관)', title: '여름 독서 안내', dueDate: '2027-07-16', budgetRequired: false, budgetItem: '' },
+          { month: 7, category: '계기교육', title: '여름방학 안전·인권 계기교육', dueDate: '2027-07-19', budgetRequired: false, budgetItem: '' },
+
+          // 8월
+          { month: 8, category: '기초학력', title: '방학 보충지도, 2학기 대상 조정', dueDate: '2027-08-18', budgetRequired: true, budgetItem: '방학 보충지도 강사비' },
+          { month: 8, category: '기초학력', title: '7월분 지급, 상반기 집행 점검', dueDate: '2027-08-20', budgetRequired: true, budgetItem: '기초학력 7월분 지급·점검' },
+          { month: 8, category: '방과후', title: '방학 강좌 운영, 7월분 강사비 지급', dueDate: '2027-08-20', budgetRequired: true, budgetItem: '방과후 7월분 강사비' },
+          { month: 8, category: '독서 교육(도서관)', title: '2학기 행사 계획 수립', dueDate: '2027-08-25', budgetRequired: false, budgetItem: '' },
+          { month: 8, category: '계기교육', title: '광복절 계기교육 안내', dueDate: '2027-08-13', budgetRequired: false, budgetItem: '' },
+
+          // 9월
+          { month: 9, category: '기초학력', title: '2차 향상도 검사', dueDate: '2027-09-10', budgetRequired: false, budgetItem: '' },
+          { month: 9, category: '기초학력', title: '8월분 강사비·수당 지급', dueDate: '2027-09-20', budgetRequired: true, budgetItem: '기초학력 8월분 강사비·수당' },
+          { month: 9, category: '방과후', title: '2학기 수강 신청, 8월분 강사비 지급', dueDate: '2027-09-20', budgetRequired: true, budgetItem: '방과후 8월분 강사비' },
+          { month: 9, category: '독서 교육(도서관)', title: '문집 원고 모집', dueDate: '2027-09-24', budgetRequired: false, budgetItem: '' },
+          { month: 9, category: '계기교육', title: '청렴 교육 및 가을 계기교육', dueDate: '2027-09-27', budgetRequired: true, budgetItem: '청렴 교육 자료비' },
+
+          // 10월
+          { month: 10, category: '기초학력', title: '2차 향상도 검사 마무리, 맞춤지도', dueDate: '2027-10-15', budgetRequired: false, budgetItem: '' },
+          { month: 10, category: '기초학력', title: '9월분 지급, 예산 잔액 확인', dueDate: '2027-10-20', budgetRequired: true, budgetItem: '기초학력 9월분 지급·잔액확인' },
+          { month: 10, category: '방과후', title: '9월분 강사비 지급', dueDate: '2027-10-20', budgetRequired: true, budgetItem: '방과후 9월분 강사비' },
+          { month: 10, category: '독서 교육(도서관)', title: '독서 행사 운영', dueDate: '2027-10-22', budgetRequired: true, budgetItem: '독서 행사 상품·운영비' },
+          { month: 10, category: '계기교육', title: '독도의 날 교육', dueDate: '2027-10-25', budgetRequired: false, budgetItem: '' },
+
+          // 11월
+          { month: 11, category: '기초학력', title: '3차 향상도 검사, 만족도 조사', dueDate: '2027-11-12', budgetRequired: false, budgetItem: '' },
+          { month: 11, category: '기초학력', title: '10월분 강사비·수당 지급', dueDate: '2027-11-22', budgetRequired: true, budgetItem: '기초학력 10월분 강사비·수당' },
+          { month: 11, category: '방과후', title: '10월분 강사비 지급, 만족도 조사', dueDate: '2027-11-22', budgetRequired: true, budgetItem: '방과후 10월분 강사비' },
+          { month: 11, category: '독서 교육(도서관)', title: '문집 편집', dueDate: '2027-11-26', budgetRequired: true, budgetItem: '문집 편집·인쇄 준비비' },
+          { month: 11, category: '계기교육', title: '11월 계기교육 실시', dueDate: '2027-11-29', budgetRequired: false, budgetItem: '' },
+
+          // 12월
+          { month: 12, category: '기초학력', title: '3차 향상도 검사 마무리, 성과 정리', dueDate: '2027-12-10', budgetRequired: false, budgetItem: '' },
+          { month: 12, category: '기초학력', title: '11월분 지급, 잔여 예산 조정', dueDate: '2027-12-20', budgetRequired: true, budgetItem: '기초학력 11월분·잔여예산 조정' },
+          { month: 12, category: '방과후', title: '11월분 강사비 지급, 잔액 점검', dueDate: '2027-12-20', budgetRequired: true, budgetItem: '방과후 11월분 강사비' },
+          { month: 12, category: '독서 교육(도서관)', title: '문집 발간', dueDate: '2027-12-22', budgetRequired: true, budgetItem: '문집 발간·인쇄비' },
+          { month: 12, category: '계기교육', title: '청렴 교육', dueDate: '2027-12-24', budgetRequired: false, budgetItem: '' },
+
+          // 1월 (2028)
+          { month: 1, category: '기초학력', title: '겨울방학 지도, 결과 보고 작성', dueDate: '2028-01-14', budgetRequired: true, budgetItem: '겨울방학 지도 강사비' },
+          { month: 1, category: '기초학력', title: '12월분 강사비·수당 지급', dueDate: '2028-01-20', budgetRequired: true, budgetItem: '기초학력 12월분 강사비·수당' },
+          { month: 1, category: '방과후', title: '겨울 강좌, 12월분 강사비 지급', dueDate: '2028-01-20', budgetRequired: true, budgetItem: '방과후 12월분 강사비' },
+          { month: 1, category: '독서 교육(도서관)', title: '실적 정리', dueDate: '2028-01-26', budgetRequired: false, budgetItem: '' },
+          { month: 1, category: '계기교육', title: '연간 계기교육 실적 점검', dueDate: '2028-01-28', budgetRequired: false, budgetItem: '' },
+
+          // 2월 (2028)
+          { month: 2, category: '기초학력', title: '명단 정비, 다음 해 계획', dueDate: '2028-02-11', budgetRequired: false, budgetItem: '' },
+          { month: 2, category: '기초학력', title: '정산서 제출', dueDate: '2028-02-18', budgetRequired: true, budgetItem: '기초학력 최종 정산' },
+          { month: 2, category: '기초학력', title: '1·2월분 지급 마감', dueDate: '2028-02-21', budgetRequired: true, budgetItem: '기초학력 1·2월분 지급 마감' },
+          { month: 2, category: '방과후', title: '1·2월분 강사비 지급, 정산·반납', dueDate: '2028-02-21', budgetRequired: true, budgetItem: '방과후 1·2월분 지급·정산' },
+          { month: 2, category: '독서 교육(도서관)', title: '실적 보고', dueDate: '2028-02-23', budgetRequired: false, budgetItem: '' },
+          { month: 2, category: '계기교육', title: '차년도 계기교육 자료 아카이빙', dueDate: '2028-02-25', budgetRequired: false, budgetItem: '' },
+        ];
+
+        return seedRows.map((row, idx) => ({
+          id: `seed-2027-${row.month}-${idx}`,
+          month: row.month,
+          category: row.category,
+          title: row.title,
+          dueDate: row.dueDate,
+          completed: false,
+          completedBy: null,
+          completedAt: null,
+          budgetRequired: row.budgetRequired,
+          budgetItem: row.budgetItem,
+          note: '2027학년도 기본안',
+          createdBy: '시스템',
+        }));
+      }
+
+      // =========================================================================
+      // Application State (Synced via Firestore Public Collection)
+      // =========================================================================
+      const state = {
+        user: null, // { name, uid, loggedInAt }
+        authReady: false,
+        syncStatus: '연결 대기 중', // '실시간 연동됨' | '동기화 중...' | '로컬 세션 모드' | '연동 확인 필요' | '연결 대기 중'
+        activeMonth: 3,
+        categoryFilter: 'ALL',
+        budgetOnly: false,
+        searchQuery: '',
+        sortOrder: 'asc', // 'asc' | 'desc'
+        selectedIds: new Set(),
+        items: createInitialChecklist(),
+        seededInitial: false,
+        // Modals & Drawers
+        taskModal: {
+          open: false,
+          mode: 'create', // 'create' | 'edit'
+          editingId: null,
+          form: {
+            month: 3,
+            category: '기초학력',
+            title: '',
+            dueDate: '2027-03-25',
+            budgetRequired: false,
+            budgetItem: '',
+            note: '',
+          },
+        },
+        autoGenModal: {
+          open: false,
+          mode: 'preset', // 'preset' | 'recurring'
+          presetType: 'monthly_payroll',
+          recurringTitle: '',
+          recurringCategory: '기초학력',
+          recurringDay: 20,
+          recurringStartMonth: 3,
+          recurringEndMonth: 12,
+          recurringBudgetRequired: true,
+          recurringBudgetItem: '',
+          overwriteMonth: false,
+        },
+        copyModal: {
+          open: false,
+          format: 'markdown', // 'markdown' | 'plain' | 'json'
+        },
+        deployModal: {
+          open: false,
+          configInput: '',
+        },
+        confirmModal: {
+          open: false,
+          title: '',
+          message: '',
+          onConfirm: null,
+        },
+        toast: null,
+      };
+
+      // =========================================================================
+      // Utility Functions
+      // =========================================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        state.toast = { message, type };
+        renderToastOnly();
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          state.toast = null;
+          renderToastOnly();
+        }, 2800);
+      }
+
+      function formatDateShort(isoDate) {
+        if (!isoDate) return '기한 미지정';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        return `${Number(parts[1])}/${Number(parts[2])}`;
+      }
+
+      function getDeadlineStatus(isoDate, completed) {
+        if (completed) return { label: '완료', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        if (!isoDate) return { label: '미지정', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const [y, m, d] = isoDate.split('-').map(Number);
+        const target = new Date(y, m - 1, d);
+        target.setHours(0, 0, 0, 0);
+
+        const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) {
+          return { label: `D+${Math.abs(diffDays)} 지연`, cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+        }
+        if (diffDays === 0) {
+          return { label: '오늘 마감', cls: 'bg-amber-50 text-amber-800 border-amber-300 font-semibold' };
+        }
+        if (diffDays <= 3) {
+          return { label: `D-${diffDays}`, cls: 'bg-orange-50 text-orange-700 border-orange-200' };
+        }
+        return { label: formatDateShort(isoDate), cls: 'bg-slate-50 text-slate-600 border-slate-200' };
+      }
+
+      function getFilteredAndSortedItems() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.items.filter((item) => {
+          if (item.month !== state.activeMonth) return false;
+          if (state.categoryFilter !== 'ALL' && item.category !== state.categoryFilter) return false;
+          if (state.budgetOnly && !item.budgetRequired) return false;
+          if (q) {
+            const hay = `${item.title} ${item.budgetItem} ${item.note} ${item.completedBy || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          const da = a.dueDate || '9999-12-31';
+          const db = b.dueDate || '9999-12-31';
+          if (da === db) {
+            // Secondary sort: budget required first, then title
+            if (a.budgetRequired !== b.budgetRequired) return b.budgetRequired ? 1 : -1;
+            return a.title.localeCompare(b.title, 'ko');
+          }
+          return state.sortOrder === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+        });
+
+        return filtered;
+      }
+
+      function getMonthStats(month) {
+        const monthItems = state.items.filter((i) => i.month === month);
+        const total = monthItems.length;
+        const done = monthItems.filter((i) => i.completed).length;
+        const budgetCount = monthItems.filter((i) => i.budgetRequired).length;
+        const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+        return { total, done, budgetCount, rate };
+      }
+
+      // =========================================================================
+      // Clipboard & Export Helpers
+      // =========================================================================
+      function buildExportText(format) {
+        const items = getFilteredAndSortedItems();
+        const monthLabel = `${state.activeMonth}월`;
+
+        if (format === 'json') {
+          return JSON.stringify(
+            {
+              app: '학습지원부 업무 공유 앱',
+              month: monthLabel,
+              exportedBy: state.user?.name || '익명',
+              items,
+            },
+            null,
+            2
+          );
+        }
+
+        if (format === 'plain') {
+          const lines = [`[학습지원부 ${monthLabel} 업무 체크리스트]`];
+          items.forEach((item, idx) => {
+            const check = item.completed ? '■' : '□';
+            const budget = item.budgetRequired
+              ? ` [예산중요: ${item.budgetItem || '항목 미기재'}]`
+              : '';
+            const who = item.completed && item.completedBy ? ` (확인: ${item.completedBy})` : '';
+            lines.push(`${idx + 1}. ${check} (${item.category}) ${item.title} - 마감 ${item.dueDate || '-'}${budget}${who}`);
+          });
+          return lines.join('\n');
+        }
+
+        // Markdown table
+        const lines = [
+          `### 학습지원부 ${monthLabel} 업무 체크리스트`,
+          '| 확인 | 구분 | 할 일 | 마감일 | 예산 집행 | 확인자 |',
+          '| :---: | --- | --- | :---: | --- | :---: |',
+        ];
+        items.forEach((item) => {
+          const check = item.completed ? '■' : '□';
+          const budget = item.budgetRequired
+            ? `★ ${item.budgetItem || '예산 필요'}`
+            : '-';
+          const who = item.completed && item.completedBy ? item.completedBy : '-';
+          lines.push(
+            `| ${check} | ${item.category} | ${item.title.replace(/\|/g, '\\|')} | ${item.dueDate || '-'} | ${budget.replace(/\|/g, '\\|')} | ${who} |`
+          );
+        });
+        return lines.join('\n');
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {
+          // fallback below
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // =========================================================================
+      // Auto-Generation Logic
+      // =========================================================================
+      function runAutoGeneration() {
+        const cfg = state.autoGenModal;
+        const newItems = [];
+        const actor = state.user?.name || '교사';
+
+        if (cfg.mode === 'preset') {
+          const month = state.activeMonth;
+          const year = month >= 3 ? 2027 : 2028;
+          const mm = String(month).padStart(2, '0');
+          const prevMonth = month === 1 ? 12 : month - 1;
+
+          const presets = {
+            monthly_payroll: [
+              {
+                category: '기초학력',
+                title: `${prevMonth}월분 기초학력 강사비·수당 지급 확인`,
+                dueDate: `${year}-${mm}-20`,
+                budgetRequired: true,
+                budgetItem: `기초학력 ${prevMonth}월분 강사비·수당`,
+              },
+              {
+                category: '방과후',
+                title: `${prevMonth}월분 방과후 강사비 지급 및 정산 대조`,
+                dueDate: `${year}-${mm}-20`,
+                budgetRequired: true,
+                budgetItem: `방과후 ${prevMonth}월분 강사비`,
+              },
+            ],
+            library_event: [
+              {
+                category: '독서 교육(도서관)',
+                title: `${month}월 추천 도서 큐레이션 및 서가 정비`,
+                dueDate: `${year}-${mm}-10`,
+                budgetRequired: true,
+                budgetItem: '도서 구입·도서관 운영비',
+              },
+              {
+                category: '독서 교육(도서관)',
+                title: '독서 기록장 배부 및 참여 독려 안내',
+                dueDate: `${year}-${mm}-18`,
+                budgetRequired: false,
+                budgetItem: '',
+              },
+            ],
+            observance_pack: [
+              {
+                category: '계기교육',
+                title: `${month}월 계기교육 자료 공유 및 학급 안내`,
+                dueDate: `${year}-${mm}-07`,
+                budgetRequired: false,
+                budgetItem: '',
+              },
+              {
+                category: '계기교육',
+                title: '청렴·인권·안전 연계 계기교육 실시 및 기록',
+                dueDate: `${year}-${mm}-25`,
+                budgetRequired: true,
+                budgetItem: '계기교육 홍보·활동 자료비',
+              },
+            ],
+            full_2027_template: (() => {
+              const seed = createInitialChecklist().filter((i) => i.month === month);
+              return seed.map((s) => ({
+                category: s.category,
+                title: s.title,
+                dueDate: s.dueDate,
+                budgetRequired: s.budgetRequired,
+                budgetItem: s.budgetItem,
+              }));
+            })(),
+          };
+
+          const chosen = presets[cfg.presetType] || [];
+          const removedIds = cfg.overwriteMonth
+            ? state.items.filter((i) => i.month === month).map((i) => i.id)
+            : [];
+          if (cfg.overwriteMonth) {
+            state.items = state.items.filter((i) => i.month !== month);
+          }
+
+          chosen.forEach((p, idx) => {
+            newItems.push({
+              id: `gen-${Date.now()}-${month}-${idx}`,
+              month,
+              category: p.category,
+              title: p.title,
+              dueDate: p.dueDate,
+              completed: false,
+              completedBy: null,
+              completedAt: null,
+              budgetRequired: p.budgetRequired,
+              budgetItem: p.budgetItem,
+              note: '자동 생성됨',
+              createdBy: actor,
+            });
+          });
+
+          state.items.push(...newItems);
+          syncBatchMutation(newItems, removedIds);
+          showToast(`${month}월에 ${newItems.length}개 항목이 자동 생성되었습니다.`, 'success');
+        } else {
+          // Recurring across month range
+          const title = cfg.recurringTitle.trim();
+          if (!title) {
+            showToast('반복 생성할 업무 제목을 입력해 주세요.', 'error');
+            return;
+          }
+
+          const orderIndex = (m) => ACADEMIC_MONTHS.indexOf(m);
+          const startIdx = orderIndex(Number(cfg.recurringStartMonth));
+          const endIdx = orderIndex(Number(cfg.recurringEndMonth));
+          if (startIdx === -1 || endIdx === -1 || startIdx > endIdx) {
+            showToast('시작 월과 종료 월의 학년도 순서를 확인해 주세요.', 'error');
+            return;
+          }
+
+          const day = Math.min(28, Math.max(1, Number(cfg.recurringDay) || 20));
+          for (let i = startIdx; i <= endIdx; i++) {
+            const m = ACADEMIC_MONTHS[i];
+            const year = m >= 3 ? 2027 : 2028;
+            const mm = String(m).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            newItems.push({
+              id: `rec-${Date.now()}-${m}-${i}`,
+              month: m,
+              category: cfg.recurringCategory,
+              title,
+              dueDate: `${year}-${mm}-${dd}`,
+              completed: false,
+              completedBy: null,
+              completedAt: null,
+              budgetRequired: Boolean(cfg.recurringBudgetRequired),
+              budgetItem: cfg.recurringBudgetRequired ? cfg.recurringBudgetItem.trim() : '',
+              note: `${cfg.recurringStartMonth}월~${cfg.recurringEndMonth}월 자동 반복 생성`,
+              createdBy: actor,
+            });
+          }
+
+          state.items.push(...newItems);
+          syncBatchMutation(newItems, []);
+          showToast(`${newItems.length}개 월에 반복 업무가 생성되었습니다.`, 'success');
+        }
+
+        state.autoGenModal.open = false;
+        render();
+      }
+
+      // =========================================================================
+      // Rendering Functions
+      // =========================================================================
+      function renderLoginScreen() {
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-slate-50 to-sky-50">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-7 sm:p-8 animate-fade-in">
+              <div class="flex items-center gap-3 mb-6">
+                <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">2027학년도 공유 워크스페이스</span>
+                  <h1 class="text-xl font-bold text-slate-900">학습지원부 업무 공유 앱</h1>
+                </div>
+              </div>
+
+              <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                체크리스트를 완료할 때 <strong class="text-slate-800">입력한 이름</strong>이 자동으로 기록되며, 부서원들과 실시간으로 연동됩니다.
+              </p>
+
+              <form id="login-form" class="space-y-4">
+                <div>
+                  <label for="login-name" class="block text-sm font-medium text-slate-700 mb-1.5">이름 (필수)</label>
+                  <input
+                    id="login-name"
+                    type="text"
+                    required
+                    placeholder="예: 김지수"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+                >
+                  업무 공유 앱 입장하기
+                </button>
+              </form>
+
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>외부 웹 배포용 공유 DB 설정</span>
+                <button
+                  type="button"
+                  id="login-open-deploy"
+                  class="font-semibold text-indigo-600 hover:underline cursor-pointer"
+                >
+                  연동 설정
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHeader() {
+        const stats = getMonthStats(state.activeMonth);
+        const statusTone =
+          state.syncStatus === '실시간 연동됨'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : state.syncStatus === '동기화 중...' || state.syncStatus === '연결 중...'
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+
+        return `
+          <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">학습지원부 업무 공유 앱</h1>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${statusTone}">
+                      ${escapeHtml(state.syncStatus)}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500">
+                    ${state.activeMonth}월 진행률 <strong class="text-slate-800">${stats.rate}%</strong> (${stats.done}/${stats.total} 완료 · 예산중요 ${stats.budgetCount}건)
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-3">
+                <div class="text-right hidden sm:block">
+                  <div class="text-xs font-semibold text-slate-800">${escapeHtml(state.user.name)}</div>
+                  <div class="text-[11px] text-slate-400">학습지원부 공유</div>
+                </div>
+                <button
+                  type="button"
+                  id="open-deploy-modal"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer"
+                >
+                  배포·연동
+                </button>
+                <button
+                  type="button"
+                  id="logout-btn"
+                  class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer"
+                >
+                  로그아웃
+                </button>
+              </div>
+            </div>
+
+            <nav class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="학년도 월 선택">
+              ${ACADEMIC_MONTHS.map((m) => {
+                const ms = getMonthStats(m);
+                const active = state.activeMonth === m;
+                const yearLabel = m >= 3 ? '27' : '28';
+                return `
+                  <button
+                    type="button"
+                    data-month="${m}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition cursor-pointer border ${
+                      active
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }"
+                  >
+                    ${m}월 <span class="opacity-70 text-[10px]">'${yearLabel}</span>
+                    <span class="ml-1 text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400'}">${ms.done}/${ms.total}</span>
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+          </header>
+        `;
+      }
+
+      function renderToolbar() {
+        const selectedCount = state.selectedIds.size;
+        return `
+          <section class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  data-cat="ALL"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    state.categoryFilter === 'ALL'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }"
+                >
+                  전체
+                </button>
+                ${CATEGORIES.map((c) => {
+                  const active = state.categoryFilter === c.id;
+                  return `
+                    <button
+                      type="button"
+                      data-cat="${escapeHtml(c.id)}"
+                      class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }"
+                    >
+                      <span class="w-2 h-2 rounded-full ${c.dotClass}"></span>
+                      ${escapeHtml(c.label)}
+                    </button>
+                  `;
+                }).join('')}
+
+                <button
+                  type="button"
+                  id="toggle-budget-filter"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    state.budgetOnly
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
+                  }"
+                >
+                  ★ 예산 중요만
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  id="open-add-modal"
+                  class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                >
+                  + 항목 추가
+                </button>
+                <button
+                  type="button"
+                  id="open-autogen-modal"
+                  class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer"
+                >
+                  자동 생성
+                </button>
+                <button
+                  type="button"
+                  id="open-copy-modal"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                >
+                  복사·내보내기
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                <input
+                  id="search-input"
+                  type="text"
+                  value="${escapeHtml(state.searchQuery)}"
+                  placeholder="${state.activeMonth}월 업무·예산 항목·확인자 검색..."
+                  class="w-full max-w-sm px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button
+                  type="button"
+                  id="toggle-sort-btn"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
+                >
+                  마감일순 ${state.sortOrder === 'asc' ? '↑' : '↓'}
+                </button>
+              </div>
+
+              ${
+                selectedCount > 0
+                  ? `
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-semibold text-indigo-700">${selectedCount}개 선택됨</span>
+                      <button
+                        type="button"
+                        id="batch-delete-btn"
+                        class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        선택 삭제
+                      </button>
+                      <button
+                        type="button"
+                        id="clear-selection-btn"
+                        class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-600 cursor-pointer"
+                      >
+                        해제
+                      </button>
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+          </section>
+        `;
+      }
+
+      function renderChecklist(items) {
+        const allSelected = items.length > 0 && items.every((i) => state.selectedIds.has(i.id));
+
+        if (items.length === 0) {
+          return `
+            <section class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
+              <p class="text-sm font-semibold text-slate-700">${state.activeMonth}월 조건에 맞는 업무 항목이 없습니다.</p>
+              <div class="flex justify-center gap-2">
+                <button type="button" id="empty-add-btn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">+ 새 항목 추가</button>
+                <button type="button" id="empty-autogen-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">템플릿 자동 생성</button>
+              </div>
+            </section>
+          `;
+        }
+
+        return `
+          <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  id="select-all-month"
+                  type="checkbox"
+                  ${allSelected ? 'checked' : ''}
+                  class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>현재 목록 전체 선택 (${items.length}건)</span>
+              </label>
+              <span>체크 시 로그인한 이름이 자동 기록됩니다</span>
+            </div>
+
+            <ul class="divide-y divide-slate-100">
+              ${items.map((item) => {
+                const cat = CATEGORIES.find((c) => c.id === item.category) || CATEGORIES[0];
+                const deadline = getDeadlineStatus(item.dueDate, item.completed);
+                const checked = state.selectedIds.has(item.id);
+                return `
+                  <li class="p-4 hover:bg-slate-50/80 transition flex items-start gap-3 ${item.completed ? 'bg-slate-50/40' : ''}">
+                    <input
+                      type="checkbox"
+                      data-select-id="${escapeHtml(item.id)}"
+                      ${checked ? 'checked' : ''}
+                      aria-label="일괄 삭제용 선택"
+                      class="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+
+                    <button
+                      type="button"
+                      data-toggle-complete="${escapeHtml(item.id)}"
+                      aria-label="완료 상태 토글"
+                      class="mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        item.completed
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-white border-slate-300 hover:border-indigo-500 text-transparent'
+                      }"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
+
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.badgeClass}">
+                          ${escapeHtml(cat.label)}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${deadline.cls}">
+                          ${escapeHtml(deadline.label)}
+                        </span>
+                        ${
+                          item.budgetRequired
+                            ? `
+                              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                ★ 예산 중요${item.budgetItem ? `: ${escapeHtml(item.budgetItem)}` : ''}
+                              </span>
+                            `
+                            : ''
+                        }
+                      </div>
+
+                      <div class="text-sm font-semibold ${item.completed ? 'line-through text-slate-400' : 'text-slate-900'}">
+                        ${escapeHtml(item.title)}
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                        <span>마감: ${escapeHtml(item.dueDate || '미지정')}</span>
+                        ${
+                          item.completed && item.completedBy
+                            ? `<span class="text-emerald-700 font-medium">확인: ${escapeHtml(item.completedBy)}${item.completedAt ? ` (${escapeHtml(item.completedAt)})` : ''}</span>`
+                            : ''
+                        }
+                        ${item.note ? `<span>메모: ${escapeHtml(item.note)}</span>` : ''}
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        data-toggle-budget="${escapeHtml(item.id)}"
+                        title="예산 중요 표시 토글"
+                        class="px-2 py-1 rounded-lg border text-xs cursor-pointer ${
+                          item.budgetRequired
+                            ? 'bg-rose-50 border-rose-200 text-rose-700'
+                            : 'border-slate-200 text-slate-400 hover:text-rose-600'
+                        }"
+                      >
+                        ★
+                      </button>
+                      <button
+                        type="button"
+                        data-edit-id="${escapeHtml(item.id)}"
+                        class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer"
+                      >
+                        수정
+                      </button>
+                      <button
+                        type="button"
+                        data-delete-id="${escapeHtml(item.id)}"
+                        class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-medium text-rose-600 cursor-pointer"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  </li>
+                `;
+              }).join('')}
+            </ul>
+          </section>
+        `;
+      }
+
+      function renderTaskModal() {
+        const tm = state.taskModal;
+        if (!tm.open) return '';
+        const f = tm.form;
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">${tm.mode === 'edit' ? '업무 항목 수정' : '새 업무 항목 추가'}</h2>
+                <button type="button" id="close-task-modal" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">✕</button>
+              </div>
+              <form id="task-form" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="task-month" class="block text-xs font-semibold text-slate-700 mb-1">월</label>
+                    <select id="task-month" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                      ${ACADEMIC_MONTHS.map((m) => `<option value="${m}" ${Number(f.month) === m ? 'selected' : ''}>${m}월</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label for="task-category" class="block text-xs font-semibold text-slate-700 mb-1">구분</label>
+                    <select id="task-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                      ${CATEGORIES.map((c) => `<option value="${escapeHtml(c.id)}" ${f.category === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="task-title" class="block text-xs font-semibold text-slate-700 mb-1">할 일</label>
+                  <input
+                    id="task-title"
+                    type="text"
+                    required
+                    value="${escapeHtml(f.title)}"
+                    placeholder="예: 강사비 지급 결재 및 이체 확인"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label for="task-due" class="block text-xs font-semibold text-slate-700 mb-1">마감 기한</label>
+                  <input
+                    id="task-due"
+                    type="date"
+                    value="${escapeHtml(f.dueDate)}"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 space-y-2.5">
+                  <label class="flex items-center gap-2 text-xs font-semibold text-rose-800 cursor-pointer">
+                    <input
+                      id="task-budget-req"
+                      type="checkbox"
+                      ${f.budgetRequired ? 'checked' : ''}
+                      class="rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                    />
+                    <span>예산 집행이 필요한 항목 (중요 표시)</span>
+                  </label>
+                  <div id="budget-item-wrap" class="${f.budgetRequired ? '' : 'hidden'}">
+                    <label for="task-budget-item" class="block text-[11px] font-medium text-rose-700 mb-1">사용할 예산 항목</label>
+                    <input
+                      id="task-budget-item"
+                      type="text"
+                      value="${escapeHtml(f.budgetItem)}"
+                      placeholder="예: 기초학력 강사비, 도서구입비"
+                      class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-white text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="task-note" class="block text-xs font-semibold text-slate-700 mb-1">메모 (선택)</label>
+                  <input
+                    id="task-note"
+                    type="text"
+                    value="${escapeHtml(f.note)}"
+                    placeholder="참고 사항이나 담당자 메모"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+                  />
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" id="cancel-task-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer">취소</button>
+                  <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">저장</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAutoGenModal() {
+        const ag = state.autoGenModal;
+        if (!ag.open) return '';
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">체크리스트 자동 생성</h2>
+                <button type="button" id="close-autogen-modal" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">✕</button>
+              </div>
+              <div class="p-6 space-y-4">
+                <div class="flex gap-2">
+                  <button
+                    type="button"
+                    data-autogen-mode="preset"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                      ag.mode === 'preset' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                    }"
+                  >
+                    ${state.activeMonth}월 템플릿 생성
+                  </button>
+                  <button
+                    type="button"
+                    data-autogen-mode="recurring"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
+                      ag.mode === 'recurring' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                    }"
+                  >
+                    월간 반복 생성
+                  </button>
+                </div>
+
+                ${
+                  ag.mode === 'preset'
+                    ? `
+                      <div class="space-y-3">
+                        <div>
+                          <label for="preset-type" class="block text-xs font-semibold text-slate-700 mb-1">템플릿 선택</label>
+                          <select id="preset-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <option value="monthly_payroll" ${ag.presetType === 'monthly_payroll' ? 'selected' : ''}>전월분 강사비·수당 지급 확인 세트</option>
+                            <option value="library_event" ${ag.presetType === 'library_event' ? 'selected' : ''}>도서관 큐레이션 및 독서 안내 세트</option>
+                            <option value="observance_pack" ${ag.presetType === 'observance_pack' ? 'selected' : ''}>계기교육·청렴 교육 세트</option>
+                            <option value="full_2027_template" ${ag.presetType === 'full_2027_template' ? 'selected' : ''}>2027학년도 ${state.activeMonth}월 기본안 전체 불러오기</option>
+                          </select>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                          <input id="overwrite-month" type="checkbox" ${ag.overwriteMonth ? 'checked' : ''} class="rounded border-slate-300 text-indigo-600" />
+                          <span>${state.activeMonth}월 기존 항목을 지우고 새로 생성</span>
+                        </label>
+                      </div>
+                    `
+                    : `
+                      <div class="space-y-3">
+                        <div>
+                          <label for="rec-title" class="block text-xs font-semibold text-slate-700 mb-1">반복 업무 제목</label>
+                          <input id="rec-title" type="text" value="${escapeHtml(ag.recurringTitle)}" placeholder="예: 월간 예산 잔액 점검" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                          <div>
+                            <label for="rec-cat" class="block text-xs font-semibold text-slate-700 mb-1">구분</label>
+                            <select id="rec-cat" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs">
+                              ${CATEGORIES.map((c) => `<option value="${escapeHtml(c.id)}" ${ag.recurringCategory === c.id ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label for="rec-start" class="block text-xs font-semibold text-slate-700 mb-1">시작 월</label>
+                            <select id="rec-start" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs">
+                              ${ACADEMIC_MONTHS.map((m) => `<option value="${m}" ${Number(ag.recurringStartMonth) === m ? 'selected' : ''}>${m}월</option>`).join('')}
+                            </select>
+                          </div>
+                          <div>
+                            <label for="rec-end" class="block text-xs font-semibold text-slate-700 mb-1">종료 월</label>
+                            <select id="rec-end" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs">
+                              ${ACADEMIC_MONTHS.map((m) => `<option value="${m}" ${Number(ag.recurringEndMonth) === m ? 'selected' : ''}>${m}월</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                          <div>
+                            <label for="rec-day" class="block text-xs font-semibold text-slate-700 mb-1">매월 마감일 (1~28일)</label>
+                            <input id="rec-day" type="number" min="1" max="28" value="${Number(ag.recurringDay) || 20}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                          </div>
+                          <div>
+                            <label for="rec-budget-item" class="block text-xs font-semibold text-slate-700 mb-1">예산 항목</label>
+                            <input id="rec-budget-item" type="text" value="${escapeHtml(ag.recurringBudgetItem)}" placeholder="예: 운영비" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                          </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                          <input id="rec-budget" type="checkbox" ${ag.recurringBudgetRequired ? 'checked' : ''} class="rounded border-slate-300 text-rose-600" />
+                          <span>예산 중요 표시 적용</span>
+                        </label>
+                      </div>
+                    `
+                }
+
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" id="cancel-autogen-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer">취소</button>
+                  <button type="button" id="run-autogen-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">생성하기</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCopyModal() {
+        const c = state.copyModal;
+        if (!c.open) return '';
+        const previewText = buildExportText(c.format);
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">${state.activeMonth}월 체크리스트 복사·내보내기</h2>
+                <button type="button" id="close-copy-modal" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">✕</button>
+              </div>
+              <div class="p-6 space-y-4">
+                <div class="flex gap-2">
+                  ${[
+                    { id: 'markdown', label: '마크다운 표' },
+                    { id: 'plain', label: '텍스트 목록' },
+                    { id: 'json', label: 'JSON 백업' },
+                  ].map(
+                    (tab) => `
+                      <button
+                        type="button"
+                        data-copy-format="${tab.id}"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                          c.format === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+                        }"
+                      >
+                        ${tab.label}
+                      </button>
+                    `
+                  ).join('')}
+                </div>
+                <textarea
+                  readonly
+                  rows="10"
+                  class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-700 focus:outline-none"
+                >${escapeHtml(previewText)}</textarea>
+                <div class="flex justify-end gap-2">
+                  <button type="button" id="close-copy-modal-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer">닫기</button>
+                  <button type="button" id="confirm-copy-btn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">클립보드에 복사</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderToastOnly() {
+        let host = document.getElementById('toast-host');
+        if (!host) {
+          host = document.createElement('div');
+          host.id = 'toast-host';
+          host.className = 'fixed bottom-5 right-5 z-[60] pointer-events-none';
+          document.body.appendChild(host);
+        }
+        if (!state.toast) {
+          host.innerHTML = '';
+          return;
+        }
+        const tone =
+          state.toast.type === 'error'
+            ? 'bg-rose-600 text-white'
+            : state.toast.type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-900 text-white';
+        host.innerHTML = `
+          <div class="px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium animate-fade-in ${tone}">
+            ${escapeHtml(state.toast.message)}
+          </div>
+        `;
+      }
+
+      function renderConfirmModal() {
+        const cm = state.confirmModal;
+        if (!cm.open) return '';
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 animate-fade-in">
+              <h3 class="text-base font-bold text-slate-900 mb-2">${escapeHtml(cm.title)}</h3>
+              <p class="text-sm text-slate-600 mb-5">${escapeHtml(cm.message)}</p>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="cancel-confirm-btn" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer">취소</button>
+                <button type="button" id="execute-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer">삭제 실행</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDeployModal() {
+        const dm = state.deployModal;
+        if (!dm.open) return '';
+        const hasExternalConfig = Boolean(window.__collabSync?.hasExternalConfig?.());
+        return `
+          <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-base font-bold text-slate-900">웹앱 배포 및 실시간 연동 설정</h2>
+                <button type="button" id="close-deploy-modal" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">✕</button>
+              </div>
+              <div class="p-6 space-y-4 text-xs sm:text-sm text-slate-600">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div class="font-semibold text-slate-800">단일 파일 배포 안내</div>
+                  <p>이 <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200">index.html</code> 파일 하나만 GitHub Pages, Netlify, Vercel, Firebase Hosting에 올려도 바로 실행됩니다.</p>
+                  <p class="text-xs text-slate-500">현재 상태: <strong class="text-slate-700">${escapeHtml(state.syncStatus)}</strong></p>
+                </div>
+
+                <div>
+                  <label for="deploy-config-json" class="block text-xs font-semibold text-slate-700 mb-1">
+                    외부 배포용 공유 DB 설정 (JSON, 선택)
+                  </label>
+                  <textarea
+                    id="deploy-config-json"
+                    rows="5"
+                    placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'
+                    class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >${escapeHtml(dm.configInput)}</textarea>
+                  <p class="mt-1 text-[11px] text-slate-400">
+                    ${hasExternalConfig ? '저장된 외부 설정이 활성화되어 있습니다.' : '설정하지 않으면 현재 미리보기 환경 설정 또는 로컬 세션 모드로 동작합니다.'}
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                  <button type="button" id="clear-deploy-config" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer">
+                    설정 초기화
+                  </button>
+                  <div class="flex gap-2">
+                    <button type="button" id="cancel-deploy-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-medium cursor-pointer">닫기</button>
+                    <button type="button" id="save-deploy-config" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">저장 및 재연결</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // Main Render & Event Binding
+      // =========================================================================
+      function render() {
+        const root = document.getElementById('app');
+        if (!state.user) {
+          root.innerHTML = `${renderLoginScreen()}${renderDeployModal()}`;
+          bindLoginEvents();
+          bindDeployModalEvents();
+          renderToastOnly();
+          return;
+        }
+
+        const filteredItems = getFilteredAndSortedItems();
+
+        root.innerHTML = `
+          <div class="min-h-screen flex flex-col">
+            ${renderHeader()}
+            <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-4">
+              ${renderToolbar()}
+              ${renderChecklist(filteredItems)}
+            </main>
+            ${renderTaskModal()}
+            ${renderAutoGenModal()}
+            ${renderCopyModal()}
+            ${renderDeployModal()}
+            ${renderConfirmModal()}
+          </div>
+        `;
+
+        bindAppEvents(filteredItems);
+        bindDeployModalEvents();
+        renderToastOnly();
+      }
+
+      function bindDeployModalEvents() {
+        const openBtn = document.getElementById('open-deploy-modal') || document.getElementById('login-open-deploy');
+        openBtn?.addEventListener('click', () => {
+          state.deployModal.configInput = window.__collabSync?.getSavedConfigText?.() || '';
+          state.deployModal.open = true;
+          render();
+        });
+
+        const closeDeploy = () => {
+          state.deployModal.open = false;
+          render();
+        };
+        document.getElementById('close-deploy-modal')?.addEventListener('click', closeDeploy);
+        document.getElementById('cancel-deploy-modal')?.addEventListener('click', closeDeploy);
+
+        document.getElementById('save-deploy-config')?.addEventListener('click', async () => {
+          const rawJson = (document.getElementById('deploy-config-json')?.value || '').trim();
+
+          if (rawJson) {
+            try {
+              JSON.parse(rawJson);
+            } catch (_) {
+              showToast('JSON 형식이 올바르지 않습니다.', 'error');
+              return;
+            }
+          }
+
+          await window.__collabSync?.reconnect?.(rawJson);
+          state.deployModal.open = false;
+          showToast('연동 설정이 적용되었습니다.', 'success');
+          render();
+        });
+
+        document.getElementById('clear-deploy-config')?.addEventListener('click', async () => {
+          await window.__collabSync?.clearConfig?.();
+          state.deployModal.configInput = '';
+          showToast('외부 연동 설정이 초기화되었습니다.', 'info');
+          render();
+        });
+      }
+
+      function bindLoginEvents() {
+        const form = document.getElementById('login-form');
+        if (form) {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('login-name').value.trim();
+            if (!name) return;
+            state.user = {
+              name,
+              uid: window.__collabSync?.getUid?.() || null,
+              loggedInAt: new Date().toISOString(),
+            };
+            showToast(`${name}님, 환영합니다!`, 'success');
+            render();
+          });
+        }
+      }
+
+      function bindAppEvents(filteredItems) {
+        // Logout
+        document.getElementById('logout-btn')?.addEventListener('click', () => {
+          state.user = null;
+          state.selectedIds.clear();
+          render();
+        });
+
+        // Month tabs (single month view)
+        document.querySelectorAll('[data-month]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeMonth = Number(btn.getAttribute('data-month'));
+            state.selectedIds.clear();
+            render();
+          });
+        });
+
+        // Category filters
+        document.querySelectorAll('[data-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.categoryFilter = btn.getAttribute('data-cat');
+            render();
+          });
+        });
+
+        // Budget filter
+        document.getElementById('toggle-budget-filter')?.addEventListener('click', () => {
+          state.budgetOnly = !state.budgetOnly;
+          render();
+        });
+
+        // Search
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            render();
+            const nextInput = document.getElementById('search-input');
+            if (nextInput) {
+              nextInput.focus();
+              nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+            }
+          });
+        }
+
+        // Sort order
+        document.getElementById('toggle-sort-btn')?.addEventListener('click', () => {
+          state.sortOrder = state.sortOrder === 'asc' ? 'desc' : 'asc';
+          render();
+        });
+
+        // Select all in current month view
+        document.getElementById('select-all-month')?.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            filteredItems.forEach((i) => state.selectedIds.add(i.id));
+          } else {
+            filteredItems.forEach((i) => state.selectedIds.delete(i.id));
+          }
+          render();
+        });
+
+        // Individual batch checkboxes
+        document.querySelectorAll('[data-select-id]').forEach((cb) => {
+          cb.addEventListener('change', (e) => {
+            const id = cb.getAttribute('data-select-id');
+            if (e.target.checked) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+            render();
+          });
+        });
+
+        // Clear selection
+        document.getElementById('clear-selection-btn')?.addEventListener('click', () => {
+          state.selectedIds.clear();
+          render();
+        });
+
+        // Batch delete
+        document.getElementById('batch-delete-btn')?.addEventListener('click', () => {
+          const count = state.selectedIds.size;
+          if (count === 0) return;
+          state.confirmModal = {
+            open: true,
+            title: '선택 항목 일괄 삭제',
+            message: `선택한 ${count}개의 체크리스트 항목을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`,
+            onConfirm: () => {
+              const idsToDelete = Array.from(state.selectedIds);
+              state.items = state.items.filter((i) => !state.selectedIds.has(i.id));
+              state.selectedIds.clear();
+              syncBatchMutation([], idsToDelete);
+              showToast(`${count}개 항목이 삭제되었습니다.`, 'success');
+            },
+          };
+          render();
+        });
+
+        // Toggle completion & record user name
+        document.querySelectorAll('[data-toggle-complete]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-complete');
+            const item = state.items.find((i) => i.id === id);
+            if (!item) return;
+            item.completed = !item.completed;
+            if (item.completed) {
+              item.completedBy = state.user.name;
+              const now = new Date();
+              item.completedAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+              showToast(`"${item.title}" 완료 (${state.user.name})`, 'success');
+            } else {
+              item.completedBy = null;
+              item.completedAt = null;
+              showToast('완료 상태가 취소되었습니다.', 'info');
+            }
+            syncItemSave(item);
+            render();
+          });
+        });
+
+        // Toggle budget flag quickly
+        document.querySelectorAll('[data-toggle-budget]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-budget');
+            const item = state.items.find((i) => i.id === id);
+            if (!item) return;
+            item.budgetRequired = !item.budgetRequired;
+            syncItemSave(item);
+            showToast(item.budgetRequired ? '예산 중요 표시가 설정되었습니다.' : '예산 중요 표시가 해제되었습니다.', 'info');
+            render();
+          });
+        });
+
+        // Open Add Modal
+        const openAdd = () => {
+          const year = state.activeMonth >= 3 ? 2027 : 2028;
+          const mm = String(state.activeMonth).padStart(2, '0');
+          state.taskModal = {
+            open: true,
+            mode: 'create',
+            editingId: null,
+            form: {
+              month: state.activeMonth,
+              category: state.categoryFilter !== 'ALL' ? state.categoryFilter : '기초학력',
+              title: '',
+              dueDate: `${year}-${mm}-25`,
+              budgetRequired: false,
+              budgetItem: '',
+              note: '',
+            },
+          };
+          render();
+        };
+        document.getElementById('open-add-modal')?.addEventListener('click', openAdd);
+        document.getElementById('empty-add-btn')?.addEventListener('click', openAdd);
+
+        // Open Edit Modal
+        document.querySelectorAll('[data-edit-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-id');
+            const item = state.items.find((i) => i.id === id);
+            if (!item) return;
+            state.taskModal = {
+              open: true,
+              mode: 'edit',
+              editingId: id,
+              form: {
+                month: item.month,
+                category: item.category,
+                title: item.title,
+                dueDate: item.dueDate || '',
+                budgetRequired: Boolean(item.budgetRequired),
+                budgetItem: item.budgetItem || '',
+                note: item.note || '',
+              },
+            };
+            render();
+          });
+        });
+
+        // Single delete
+        document.querySelectorAll('[data-delete-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            const item = state.items.find((i) => i.id === id);
+            if (!item) return;
+            state.confirmModal = {
+              open: true,
+              title: '항목 삭제',
+              message: `"${item.title}" 항목을 삭제하시겠습니까?`,
+              onConfirm: () => {
+                state.items = state.items.filter((i) => i.id !== id);
+                state.selectedIds.delete(id);
+                syncItemDelete(id);
+                showToast('항목이 삭제되었습니다.', 'success');
+              },
+            };
+            render();
+          });
+        });
+
+        // Task Modal events
+        const closeTaskModal = () => {
+          state.taskModal.open = false;
+          render();
+        };
+        document.getElementById('close-task-modal')?.addEventListener('click', closeTaskModal);
+        document.getElementById('cancel-task-modal')?.addEventListener('click', closeTaskModal);
+
+        document.getElementById('task-budget-req')?.addEventListener('change', (e) => {
+          const wrap = document.getElementById('budget-item-wrap');
+          if (wrap) wrap.classList.toggle('hidden', !e.target.checked);
+        });
+
+        document.getElementById('task-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const month = Number(document.getElementById('task-month').value);
+          const category = document.getElementById('task-category').value;
+          const title = document.getElementById('task-title').value.trim();
+          const dueDate = document.getElementById('task-due').value;
+          const budgetRequired = document.getElementById('task-budget-req').checked;
+          const budgetItem = budgetRequired
+            ? document.getElementById('task-budget-item').value.trim()
+            : '';
+          const note = document.getElementById('task-note').value.trim();
+
+          if (!title) return;
+
+          if (state.taskModal.mode === 'edit' && state.taskModal.editingId) {
+            const target = state.items.find((i) => i.id === state.taskModal.editingId);
+            if (target) {
+              target.month = month;
+              target.category = category;
+              target.title = title;
+              target.dueDate = dueDate;
+              target.budgetRequired = budgetRequired;
+              target.budgetItem = budgetItem;
+              target.note = note;
+              syncItemSave(target);
+            }
+            showToast('항목이 수정되었습니다.', 'success');
+          } else {
+            const newItem = {
+              id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              month,
+              category,
+              title,
+              dueDate,
+              completed: false,
+              completedBy: null,
+              completedAt: null,
+              budgetRequired,
+              budgetItem,
+              note,
+              createdBy: state.user.name,
+            };
+            state.items.push(newItem);
+            syncItemSave(newItem);
+            state.activeMonth = month;
+            showToast(`${month}월에 새 항목이 추가되었습니다.`, 'success');
+          }
+
+          state.taskModal.open = false;
+          render();
+        });
+
+        // AutoGen Modal events
+        const openAutoGen = () => {
+          state.autoGenModal.open = true;
+          render();
+        };
+        document.getElementById('open-autogen-modal')?.addEventListener('click', openAutoGen);
+        document.getElementById('empty-autogen-btn')?.addEventListener('click', openAutoGen);
+
+        const closeAutoGen = () => {
+          state.autoGenModal.open = false;
+          render();
+        };
+        document.getElementById('close-autogen-modal')?.addEventListener('click', closeAutoGen);
+        document.getElementById('cancel-autogen-modal')?.addEventListener('click', closeAutoGen);
+
+        document.querySelectorAll('[data-autogen-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.autoGenModal.mode = btn.getAttribute('data-autogen-mode');
+            render();
+          });
+        });
+
+        document.getElementById('run-autogen-btn')?.addEventListener('click', () => {
+          if (state.autoGenModal.mode === 'preset') {
+            state.autoGenModal.presetType = document.getElementById('preset-type')?.value || 'monthly_payroll';
+            state.autoGenModal.overwriteMonth = Boolean(document.getElementById('overwrite-month')?.checked);
+          } else {
+            state.autoGenModal.recurringTitle = document.getElementById('rec-title')?.value || '';
+            state.autoGenModal.recurringCategory = document.getElementById('rec-cat')?.value || '기초학력';
+            state.autoGenModal.recurringDay = Number(document.getElementById('rec-day')?.value || 20);
+            state.autoGenModal.recurringStartMonth = Number(document.getElementById('rec-start')?.value || 3);
+            state.autoGenModal.recurringEndMonth = Number(document.getElementById('rec-end')?.value || 12);
+            state.autoGenModal.recurringBudgetRequired = Boolean(document.getElementById('rec-budget')?.checked);
+            state.autoGenModal.recurringBudgetItem = document.getElementById('rec-budget-item')?.value || '';
+          }
+          runAutoGeneration();
+        });
+
+        // Copy Modal events
+        const closeCopy = () => {
+          state.copyModal.open = false;
+          render();
+        };
+        document.getElementById('open-copy-modal')?.addEventListener('click', () => {
+          state.copyModal.open = true;
+          render();
+        });
+        document.getElementById('close-copy-modal')?.addEventListener('click', closeCopy);
+        document.getElementById('close-copy-modal-btn')?.addEventListener('click', closeCopy);
+
+        document.querySelectorAll('[data-copy-format]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.copyModal.format = btn.getAttribute('data-copy-format');
+            render();
+          });
+        });
+
+        document.getElementById('confirm-copy-btn')?.addEventListener('click', async () => {
+          const text = buildExportText(state.copyModal.format);
+          const ok = await copyTextToClipboard(text);
+          showToast(
+            ok ? `${state.activeMonth}월 체크리스트가 클립보드에 복사되었습니다.` : '복사에 실패했습니다.',
+            ok ? 'success' : 'error'
+          );
+          if (ok) {
+            state.copyModal.open = false;
+            render();
+          }
+        });
+
+        // Confirm Modal events
+        document.getElementById('cancel-confirm-btn')?.addEventListener('click', () => {
+          state.confirmModal.open = false;
+          render();
+        });
+        document.getElementById('execute-confirm-btn')?.addEventListener('click', () => {
+          const fn = state.confirmModal.onConfirm;
+          state.confirmModal.open = false;
+          if (typeof fn === 'function') fn();
+          render();
+        });
+      }
+
+      // =========================================================================
+      // Cloud Sync Bridge (Firestore Public Shared Checklist)
+      // =========================================================================
+      function syncItemSave(item) {
+        window.__collabSync?.saveItem?.(item);
+      }
+
+      function syncItemDelete(id) {
+        window.__collabSync?.deleteItem?.(id);
+      }
+
+      function syncBatchMutation(upserts, deletes) {
+        window.__collabSync?.batchSave?.(upserts, deletes);
+      }
+
+      window.__checklistApp = {
+        setSyncStatus(status) {
+          state.syncStatus = status;
+          render();
+        },
+        applyRemoteItems(remoteItems, isInitialEmpty) {
+          if (isInitialEmpty && !state.seededInitial) {
+            state.seededInitial = true;
+            const seed = createInitialChecklist();
+            state.items = seed;
+            window.__collabSync?.seedInitial?.(seed);
+            render();
+            return;
+          }
+          state.seededInitial = true;
+          state.items = remoteItems;
+          const validIds = new Set(remoteItems.map((i) => i.id));
+          Array.from(state.selectedIds).forEach((id) => {
+            if (!validIds.has(id)) state.selectedIds.delete(id);
+          });
+          render();
+        },
+      };
+
+      // Initial render
+      render();
+    })();
+  </script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      writeBatch,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const envConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
+    const EXTERNAL_CONFIG_KEY = 'edu_support_firebase_config_v1';
+    const DEFAULT_ROOM = '2027-support-team';
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let colRef = null;
+    let unsubscribeSnapshot = null;
+    let appInstanceCounter = 0;
+
+    function setStatus(label) {
+      window.__checklistApp?.setSyncStatus?.(label);
+    }
+
+    function readExternalConfig() {
+      try {
+        const match = document.cookie.match(/(?:^|;\s*)edu_support_firebase_config_v1=([^;]*)/);
+        if (match && match[1]) {
+          return decodeURIComponent(match[1]);
+        }
+        return '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function writeExternalConfig(val) {
+      try {
+        if (val) {
+          const encoded = encodeURIComponent(val);
+          document.cookie = `${EXTERNAL_CONFIG_KEY}=${encoded}; max-age=31536000; path=/; SameSite=Lax`;
+        } else {
+          document.cookie = `${EXTERNAL_CONFIG_KEY}=; max-age=0; path=/; SameSite=Lax`;
+        }
+      } catch (_) {
+        // ignore cookie errors
+      }
+    }
+
+    function sanitizeCollectionId(room) {
+      const cleaned = String(room || DEFAULT_ROOM)
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '_');
+      return `checklist_items_${cleaned || 'default'}`;
+    }
+
+    async function initSync(configOverride = null) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      const rawConfig = configOverride !== null ? configOverride : (readExternalConfig() || envConfig);
+
+      if (!rawConfig) {
+        setStatus('로컬 세션 모드');
+        return;
+      }
+
+      try {
+        setStatus('연결 중...');
+        const firebaseConfig = JSON.parse(rawConfig);
+        appInstanceCounter += 1;
+        const app = initializeApp(firebaseConfig, `app-${DEFAULT_ROOM}-${appInstanceCounter}`);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !configOverride && !readExternalConfig()) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) {
+          setStatus('인증 대기');
+          return;
+        }
+
+        colRef = collection(db, 'artifacts', appId, 'public', 'data', sanitizeCollectionId(DEFAULT_ROOM));
+
+        unsubscribeSnapshot = onSnapshot(
+          colRef,
+          (snap) => {
+            if (snap.empty) {
+              setStatus('실시간 연동됨');
+              window.__checklistApp?.applyRemoteItems?.([], true);
+              return;
+            }
+            const rows = [];
+            snap.forEach((d) => {
+              const data = d.data();
+              rows.push({
+                id: d.id,
+                month: Number(data.month) || 3,
+                category: data.category || '기초학력',
+                title: data.title || '',
+                dueDate: data.dueDate || '',
+                completed: Boolean(data.completed),
+                completedBy: data.completedBy || null,
+                completedAt: data.completedAt || null,
+                budgetRequired: Boolean(data.budgetRequired),
+                budgetItem: data.budgetItem || '',
+                note: data.note || '',
+                createdBy: data.createdBy || '',
+              });
+            });
+            setStatus('실시간 연동됨');
+            window.__checklistApp?.applyRemoteItems?.(rows, false);
+          },
+          () => {
+            setStatus('연동 확인 필요');
+          }
+        );
+      } catch (_) {
+        setStatus('로컬 세션 모드');
+      }
+    }
+
+    window.__collabSync = {
+      getUid() {
+        return currentUser?.uid || null;
+      },
+      hasExternalConfig() {
+        return Boolean(readExternalConfig());
+      },
+      getSavedConfigText() {
+        return readExternalConfig();
+      },
+      async reconnect(configJson) {
+        writeExternalConfig(configJson || '');
+        await initSync(configJson || null);
+      },
+      async clearConfig() {
+        writeExternalConfig('');
+        await initSync('');
+      },
+      async saveItem(item) {
+        if (!db || !currentUser || !colRef) return;
+        try {
+          setStatus('동기화 중...');
+          await setDoc(doc(colRef, item.id), item);
+          setStatus('실시간 연동됨');
+        } catch (_) {
+          setStatus('연동 확인 필요');
+        }
+      },
+      async deleteItem(id) {
+        if (!db || !currentUser || !colRef) return;
+        try {
+          setStatus('동기화 중...');
+          await deleteDoc(doc(colRef, id));
+          setStatus('실시간 연동됨');
+        } catch (_) {
+          setStatus('연동 확인 필요');
+        }
+      },
+      async batchSave(upserts, deletes) {
+        if (!db || !currentUser || !colRef) return;
+        try {
+          setStatus('동기화 중...');
+          const batch = writeBatch(db);
+          (upserts || []).forEach((item) => {
+            batch.set(doc(colRef, item.id), item);
+          });
+          (deletes || []).forEach((id) => {
+            batch.delete(doc(colRef, id));
+          });
+          await batch.commit();
+          setStatus('실시간 연동됨');
+        } catch (_) {
+          setStatus('연동 확인 필요');
+        }
+      },
+      async seedInitial(items) {
+        if (!db || !currentUser || !colRef) return;
+        try {
+          const chunkSize = 400;
+          for (let i = 0; i < items.length; i += chunkSize) {
+            const batch = writeBatch(db);
+            items.slice(i, i + chunkSize).forEach((item) => {
+              batch.set(doc(colRef, item.id), item);
+            });
+            await batch.commit();
+          }
+        } catch (_) {
+          setStatus('연동 확인 필요');
+        }
+      },
+    };
+
+    initSync();
+  </script>
+</body>
+</html>
